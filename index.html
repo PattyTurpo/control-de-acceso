@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Control</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg:         #0a0c10;
+    --panel:      #111318;
+    --border:     #1e2230;
+    --accent:     #00e5ff;
+    --accent2:    #ff6b35;
+    --on:         #ffcc00;
+    --on-glow:    rgba(255,204,0,0.45);
+    --off:        #2a2d3a;
+    --text:       #c8cdd8;
+    --text-dim:   #555a6e;
+    --radius:     16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% 0%, rgba(0,229,255,0.06) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px);
+  }
+
+  header {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    margin-bottom: 32px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin-top: 16px;
+    opacity: 0.5;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .logo svg { width: 28px; height: 28px; }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    opacity: 0.8;
+  }
+
+  .conn-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+  .conn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  .conn-dot.online  { background: #39ff7a; box-shadow: 0 0 8px #39ff7a; }
+  .conn-dot.offline { background: #ff3355; box-shadow: 0 0 8px #ff3355; }
+
+  .cards {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,255,0.03), transparent 60%);
+    pointer-events: none;
+  }
+  .card.active {
+    border-color: rgba(255,204,0,0.4);
+    box-shadow: 0 0 24px rgba(255,204,0,0.1), inset 0 0 40px rgba(255,204,0,0.04);
+  }
+
+  .bolt-wrap {
+    flex-shrink: 0;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--off);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.35s, box-shadow 0.35s;
+    position: relative;
+  }
+  .bolt-wrap.lit {
+    background: rgba(255,204,0,0.15);
+    box-shadow: 0 0 0 2px var(--on), 0 0 20px var(--on-glow);
+  }
+  .bolt-icon {
+    width: 26px; height: 26px;
+    transition: fill 0.35s, filter 0.35s;
+    fill: var(--text-dim);
+  }
+  .bolt-wrap.lit .bolt-icon {
+    fill: var(--on);
+    filter: drop-shadow(0 0 6px var(--on));
+  }
+
+  .relay-info { flex: 1; }
+  .relay-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #e0e4ef;
+    margin-bottom: 2px;
+  }
+  .relay-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    transition: color 0.3s;
+  }
+  .card.active .relay-status { color: var(--on); }
+
+  .toggle {
+    flex-shrink: 0;
+    position: relative;
+    width: 64px; height: 32px;
+    cursor: pointer;
+  }
+  .toggle input { display: none; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--off);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .toggle input:checked + .toggle-track {
+    background: rgba(255,204,0,0.2);
+    border-color: var(--on);
+    box-shadow: 0 0 12px var(--on-glow);
+  }
+  .toggle-thumb {
+    position: absolute;
+    top: 4px; left: 4px;
+    width: 22px; height: 22px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1), background 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .toggle input:checked ~ .toggle-thumb {
+    transform: translateX(32px);
+    background: var(--on);
+    box-shadow: 0 0 8px var(--on-glow);
+  }
+
+  .card.ripple::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255,204,0,0.12), transparent 70%);
+    animation: ripple 0.5s ease-out forwards;
+  }
+  @keyframes ripple {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+  }
+
+  footer {
+    margin-top: 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-align: center;
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" fill="#00e5ff" opacity="0.9"/>
+    </svg>
+    <h1>PowerCtrl</h1>
+  </div>
+  <p class="subtitle">ESP32 · RELAY CONTROLLER · v1.0</p>
+</header>
+
+<div class="conn-bar">
+  <span class="conn-dot" id="connDot"></span>
+  <span id="connLabel">CONECTANDO...</span>
+</div>
+
+<div class="cards">
+  <div class="card" id="card1">
+    <div class="bolt-wrap" id="bolt1">
+      <svg class="bolt-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z"/>
+      </svg>
+    </div>
+    <div class="relay-info">
+      <div class="relay-name">Iluminación</div>
+      <div class="relay-status" id="status1">APAGADO</div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggle1" onchange="toggleRelay(1, this.checked)">
+      <div class="toggle-track"></div>
+      <div class="toggle-thumb"></div>
+    </label>
+  </div>
+</div>
+
+<footer>ESP32 · Control Centralizado · WebSocket</footer>
+
+<script>
+  let ws;
+  let reconnectTimer;
+
+  function connect() {
+    ws = new WebSocket('ws://' + location.hostname + '/ws');
+
+    ws.onopen = () => {
+      document.getElementById('connDot').className   = 'conn-dot online';
+      document.getElementById('connLabel').textContent = 'CONECTADO';
+      clearTimeout(reconnectTimer);
+    };
+
+    ws.onclose = () => {
+      document.getElementById('connDot').className   = 'conn-dot offline';
+      document.getElementById('connLabel').textContent = 'DESCONECTADO — reintentando...';
+      reconnectTimer = setTimeout(connect, 2500);
+    };
+
+    ws.onerror = () => ws.close();
+
+    ws.onmessage = (evt) => {
+      const data = JSON.parse(evt.data);
+      if (data.relay1 !== undefined) applyState(1, data.relay1, false);
+    };
+  }
+
+  function applyState(num, active, ripple) {
+    const card   = document.getElementById('card'   + num);
+    const bolt   = document.getElementById('bolt'   + num);
+    const status = document.getElementById('status' + num);
+    const toggle = document.getElementById('toggle' + num);
+
+    if(!card) return; // Evita errores si se recibe data de otros relés
+
+    toggle.checked = active;
+    status.textContent = active ? 'ENCENDIDO' : 'APAGADO';
+    card.classList.toggle('active', active);
+    bolt.classList.toggle('lit',    active);
+
+    if (ripple) {
+      card.classList.remove('ripple');
+      void card.offsetWidth; 
+      card.classList.add('ripple');
+      setTimeout(() => card.classList.remove('ripple'), 500);
+    }
+  }
+
+  function toggleRelay(num, state) {
+    applyState(num, state, true);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ ['relay' + num]: state }));
+    }
+  }
+
+  connect();
+</script>
+</body>
+</html>
